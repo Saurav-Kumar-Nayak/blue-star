@@ -1,0 +1,128 @@
+import React, { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ShoppingCart, User } from "lucide-react";
+import { motion } from "framer-motion";
+
+// Demo Product Database
+const initialProducts = [
+  { id: 1, name: "Urban Oversized T-Shirt", price: 999, category: "Men", sizes: ["S","M","L","XL"], image: "https://via.placeholder.com/400x500" },
+  { id: 2, name: "Classic Denim Jacket", price: 2499, category: "Women", sizes: ["S","M","L"], image: "https://via.placeholder.com/400x500" }
+];
+
+export default function FashionStore() {
+  const [products, setProducts] = useState(initialProducts);
+  const [cart, setCart] = useState([]);
+  const [selectedSize, setSelectedSize] = useState({});
+  const [filter, setFilter] = useState("All");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [newProduct, setNewProduct] = useState({ name: "", price: "", category: "Men" });
+
+  const addToCart = (product) => {
+    if (!selectedSize[product.id]) return alert("Select size");
+    setCart([...cart, { ...product, size: selectedSize[product.id] }]);
+  };
+
+  const totalPrice = cart.reduce((sum, item) => sum + item.price, 0);
+
+  const filteredProducts = filter === "All" ? products : products.filter(p => p.category === filter);
+
+  const handleAddProduct = () => {
+    if (!newProduct.name || !newProduct.price) return;
+    const product = {
+      id: Date.now(),
+      name: newProduct.name,
+      price: parseInt(newProduct.price),
+      category: newProduct.category,
+      sizes: ["S","M","L","XL"],
+      image: "https://via.placeholder.com/400x500"
+    };
+    setProducts([...products, product]);
+    setNewProduct({ name: "", price: "", category: "Men" });
+  };
+
+  const handleDeleteProduct = (id) => {
+    setProducts(products.filter(p => p.id !== id));
+  };
+
+  const handleCheckout = () => {
+    alert("Razorpay Integration Point. Connect backend & Razorpay API here.");
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <header className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold">Urban Fashion Store</h1>
+        <div className="flex gap-4 items-center">
+          <User onClick={() => setIsLoggedIn(!isLoggedIn)} className="cursor-pointer" />
+          <ShoppingCart /> {cart.length}
+          <Button onClick={() => setIsAdmin(!isAdmin)} variant="outline">Admin</Button>
+        </div>
+      </header>
+
+      {!isLoggedIn && (
+        <div className="mb-6">
+          <Button onClick={() => setIsLoggedIn(true)}>Login / Signup</Button>
+        </div>
+      )}
+
+      <div className="flex gap-4 mb-6">
+        {["All","Men","Women"].map(cat => (
+          <Button key={cat} variant={filter===cat?"default":"outline"} onClick={()=>setFilter(cat)}>{cat}</Button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filteredProducts.map(product => (
+          <motion.div key={product.id} whileHover={{ scale: 1.05 }}>
+            <Card className="rounded-2xl shadow-md">
+              <CardContent className="p-4">
+                <img src={product.image} alt={product.name} className="rounded-xl mb-4 w-full h-64 object-cover" />
+                <h2 className="font-semibold">{product.name}</h2>
+                <p>₹{product.price}</p>
+                <div className="flex gap-2 my-2">
+                  {product.sizes.map(size => (
+                    <button key={size} onClick={()=>setSelectedSize({...selectedSize,[product.id]:size})}
+                      className={`px-2 py-1 border rounded ${selectedSize[product.id]===size?"bg-black text-white":""}`}>
+                      {size}
+                    </button>
+                  ))}
+                </div>
+                <Button className="w-full" onClick={()=>addToCart(product)}>Add to Cart</Button>
+                {isAdmin && (
+                  <Button variant="destructive" className="w-full mt-2" onClick={()=>handleDeleteProduct(product.id)}>Delete</Button>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+
+      {cart.length > 0 && (
+        <div className="fixed bottom-6 right-6 bg-white p-4 rounded-2xl shadow-xl w-72">
+          <h3 className="font-semibold">Cart Summary</h3>
+          <p>Items: {cart.length}</p>
+          <p className="font-bold">Total: ₹{totalPrice}</p>
+          <Button className="w-full mt-2" onClick={handleCheckout}>Pay with Razorpay</Button>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div className="mt-10 p-6 bg-white rounded-2xl shadow-md">
+          <h2 className="text-xl font-bold mb-4">Admin Panel</h2>
+          <div className="flex gap-4 mb-4">
+            <Input placeholder="Product Name" value={newProduct.name} onChange={(e)=>setNewProduct({...newProduct,name:e.target.value})} />
+            <Input placeholder="Price" type="number" value={newProduct.price} onChange={(e)=>setNewProduct({...newProduct,price:e.target.value})} />
+            <select className="border p-2 rounded" value={newProduct.category} onChange={(e)=>setNewProduct({...newProduct,category:e.target.value})}>
+              <option>Men</option>
+              <option>Women</option>
+            </select>
+            <Button onClick={handleAddProduct}>Add Product</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
